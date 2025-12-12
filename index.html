@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ARKANOID - Futurista</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Orbitron', monospace;
+            background: linear-gradient(135deg, #0a0e27 0%, #1a1a2e 50%, #16213e 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            position: relative;
+            padding: 20px;
+        }
+
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(0, 255, 255, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(255, 0, 255, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        #gameWrapper {
+            display: flex;
+            flex-direction: row;
+            align-items: flex-start;
+            gap: 20px;
+            justify-content: center;
+        }
+
+        #gameContainer {
+            position: relative;
+            background: #000;
+            border: 3px solid #00ffff;
+            box-shadow: 
+                0 0 20px rgba(0, 255, 255, 0.5),
+                0 0 40px rgba(0, 255, 255, 0.3),
+                inset 0 0 20px rgba(0, 255, 255, 0.1);
+            z-index: 1;
+        }
+
+        /* HUD Futurista - A la derecha del juego */
+        #hud {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            pointer-events: none;
+            min-width: 220px;
+        }
+
+        .hud-panel {
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #00ffff;
+            border-radius: 8px;
+            padding: 15px 20px;
+            backdrop-filter: blur(10px);
+            box-shadow: 
+                0 0 15px rgba(0, 255, 255, 0.4),
+                inset 0 0 10px rgba(0, 255, 255, 0.1);
+            width: 100%;
+        }
+
+        .hud-panel.left {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .hud-panel.right {
+            text-align: center;
+        }
+
+        .hud-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .hud-label {
+            color: #00ffff;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px rgba(0, 255, 255, 0.8);
+        }
+
+        .hud-value {
+            color: #ffffff;
+            font-size: 18px;
+            font-weight: 900;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+        }
+
+        #powerUps {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid rgba(0, 255, 255, 0.3);
+        }
+
+        .power-up-item {
+            color: #00ff88;
+            font-size: 11px;
+            margin: 5px 0;
+            text-shadow: 0 0 8px rgba(0, 255, 136, 0.6);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .power-up-item::before {
+            content: '▶';
+            color: #00ff88;
+            font-size: 8px;
+        }
+
+        #gameOverScreen {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            border: 3px solid #00ffff;
+            border-radius: 15px;
+            padding: 50px;
+            text-align: center;
+            z-index: 200;
+            display: none;
+            backdrop-filter: blur(20px);
+            box-shadow: 
+                0 0 40px rgba(0, 255, 255, 0.6),
+                inset 0 0 30px rgba(0, 255, 255, 0.1);
+            min-width: 400px;
+        }
+
+        #gameOverScreen h2 {
+            margin-bottom: 25px;
+            font-size: 36px;
+            font-weight: 900;
+            color: #00ffff;
+            text-shadow: 
+                0 0 20px rgba(0, 255, 255, 0.8),
+                0 0 40px rgba(0, 255, 255, 0.4);
+            letter-spacing: 3px;
+        }
+
+        #gameOverScreen p {
+            color: #ffffff;
+            font-size: 18px;
+            margin-bottom: 30px;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+        }
+
+        #gameOverScreen button {
+            background: linear-gradient(135deg, #00ffff 0%, #0088ff 100%);
+            color: #000;
+            border: 2px solid #00ffff;
+            padding: 15px 40px;
+            font-size: 16px;
+            font-weight: 700;
+            font-family: 'Orbitron', monospace;
+            border-radius: 8px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: all 0.3s ease;
+            box-shadow: 
+                0 0 20px rgba(0, 255, 255, 0.5),
+                inset 0 0 10px rgba(255, 255, 255, 0.2);
+        }
+
+        #gameOverScreen button:hover {
+            background: linear-gradient(135deg, #00ff88 0%, #00ffff 100%);
+            box-shadow: 
+                0 0 30px rgba(0, 255, 255, 0.8),
+                inset 0 0 15px rgba(255, 255, 255, 0.3);
+            transform: scale(1.05);
+        }
+
+        #gameOverScreen button:active {
+            transform: scale(0.98);
+        }
+
+        #instructions {
+            background: rgba(0, 0, 0, 0.7);
+            border: 1px solid rgba(0, 255, 255, 0.4);
+            border-radius: 8px;
+            padding: 12px 20px;
+            color: #00ffff;
+            font-size: 12px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.3);
+            letter-spacing: 1px;
+            width: 100%;
+            max-width: 800px;
+            margin-top: 20px;
+        }
+        
+        #gameContent {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .separator {
+            color: rgba(0, 255, 255, 0.5);
+            margin: 0 8px;
+        }
+
+        /* Animación de brillo */
+        @keyframes glow {
+            0%, 100% {
+                box-shadow: 
+                    0 0 15px rgba(0, 255, 255, 0.4),
+                    inset 0 0 10px rgba(0, 255, 255, 0.1);
+            }
+            50% {
+                box-shadow: 
+                    0 0 25px rgba(0, 255, 255, 0.6),
+                    inset 0 0 15px rgba(0, 255, 255, 0.2);
+            }
+        }
+
+        .hud-panel {
+            animation: glow 3s ease-in-out infinite;
+        }
+    </style>
+</head>
+    <body>
+    <div id="gameWrapper">
+        <!-- Contenedor del juego y contenido -->
+        <div id="gameContent">
+            <!-- Contenedor del juego sin HUD dentro -->
+            <div id="gameContainer">
+                <div id="gameOverScreen">
+                    <h2 id="gameOverTitle">¡Juego Terminado!</h2>
+                    <p id="gameOverMessage"></p>
+                    <button id="restartButton">Reiniciar</button>
+                </div>
+            </div>
+            
+            <!-- Instrucciones fuera del contenedor -->
+            <div id="instructions">
+                <span>← →</span><span class="separator">|</span><span>A/D</span><span class="separator">|</span>
+                <span>Espacio: Lanzar</span><span class="separator">|</span><span>Ctrl: Disparar</span>
+            </div>
+        </div>
+        
+        <!-- HUD a la derecha del juego -->
+        <div id="hud">
+            <div class="hud-panel left">
+                <div class="hud-item">
+                    <span class="hud-label">Nivel</span>
+                    <span class="hud-value" id="level">1</span>
+                </div>
+                <div class="hud-item">
+                    <span class="hud-label">Vidas</span>
+                    <span class="hud-value" id="lives">3</span>
+                </div>
+            </div>
+            <div class="hud-panel right">
+                <div class="hud-item" style="flex-direction: column; align-items: center;">
+                    <span class="hud-label">Puntuación</span>
+                    <span class="hud-value" id="score" style="font-size: 24px;">0</span>
+                </div>
+            </div>
+            <div class="hud-panel left" id="powerUps">
+                <!-- Power-ups se agregarán aquí -->
+            </div>
+        </div>
+    </div>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+            }
+        }
+    </script>
+    <script type="module" src="game.js"></script>
+</body>
+</html>
